@@ -27,7 +27,8 @@ Forme di drawing: {"kind":"line","x1","y1","x2","y2"}, "arrow" (stessi campi), {
 Ogni esercizio va sulla lavagna come "quiz". Quando correggi, aggiungi per ogni esercizio {"type": "answer", "id": "r1", "text": "Risposta giusta: B, perché ...", "correct": true, "col": 1, "row": 1} (correct dice se lo studente ha risposto bene) e una freccia dal quiz alla risposta.
 shape: "rect", "ellipse" oppure "diamond". col va da 0 a 2, row da 0 in su.
 Metti SOLO gli elementi nuovi, con id mai usati prima. La lavagna conserva i precedenti.
-In "speech" non usare LaTeX né markdown: verrà letto ad alta voce.`;
+In "speech" non usare LaTeX né markdown: verrà letto ad alta voce.
+In "speech" non usare simboli, lettere greche, esponenti o unità abbreviate, perché la voce li salta: scrivi tutto a parole (per esempio "E uguale q diviso epsilon zero", "r al quadrato", "due metri"). I simboli vanno solo nelle formule sulla lavagna.`;
 
 export function parseReply(raw) {
   const start = raw.indexOf('{');
