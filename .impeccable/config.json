@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-10T14:44:58.785Z",
+        "reason": "agent: #thumb is a hidden upload preview, app.js sets src before showing it"
+      }
+    ]
+  }
+}

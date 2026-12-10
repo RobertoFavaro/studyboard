@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyBoard</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 1fr 380px; font: 15px/1.45 system-ui, sans-serif; color: #1d1d1f; }
+  #board { position: relative; overflow: auto; background: #fff radial-gradient(#d5d8dd 1px, transparent 1px) 0 0 / 22px 22px; }
+  #canvas { position: relative; min-width: 100%; min-height: 100%; }
+  #arrows { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  #arrows line { stroke: #333; stroke-width: 2; }
+  #arrows text { font-size: 13px; fill: #555; paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+  .item { position: absolute; width: 220px; min-height: 60px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px 14px; background: #fff; border: 2px solid #333; border-radius: 10px; cursor: grab; touch-action: none; user-select: none; }
+  .item.ellipse { border-radius: 50%; min-height: 80px; }
+  .item.diamond { border-color: #b45309; background: #fff7ed; transform: skewX(-12deg); }
+  .item.diamond span { transform: skewX(12deg); }
+  .item.formula { border-color: #1d4ed8; background: #eff6ff; overflow-x: auto; }
+  .item.text { border-style: dashed; border-color: #9ca3af; }
+  aside { display: flex; flex-direction: column; border-left: 1px solid #ddd; background: #f7f7f8; min-height: 0; }
+  header, form, details { padding: 10px; }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 18px; margin: 0; }
+  #chat { flex: 1; overflow: auto; padding: 10px; }
+  .msg { padding: 8px 12px; border-radius: 10px; margin-bottom: 8px; white-space: pre-wrap; }
+  .user { background: #dbeafe; margin-left: 40px; }
+  .model { background: #fff; margin-right: 40px; }
+  .para { display: block; width: 100%; text-align: left; border: 0; border-radius: 6px; padding: 3px 4px; background: none; }
+  .para:hover, .para:focus-visible { background: #eef2ff; }
+  .item.quiz, .item.answer { text-align: left; white-space: pre-wrap; }
+  .item.quiz { border-color: #7c3aed; background: #f5f3ff; }
+  .item.answer.right { border-color: #15803d; background: #f0fdf4; }
+  .item.answer.wrong { border-color: #b91c1c; background: #fef2f2; }
+  .sketch { display: block; width: 190px; margin-top: 4px; overflow: visible; }
+  .sketch :not(text) { fill: none; stroke: #222; stroke-width: 2; stroke-dasharray: 1; animation: draw .6s ease both; }
+  .sketch text { font-size: 12px; text-anchor: middle; animation: appear .6s both; }
+  @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes appear { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .sketch * { animation: none !important; } }
+  #preview:not([hidden]) { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  #thumb { max-height: 70px; max-width: 200px; border-radius: 6px; }
+  .msg img { display: block; max-width: 100%; max-height: 220px; border-radius: 6px; margin-top: 6px; }
+  .item.speaking { outline: 4px solid #f59e0b; outline-offset: 3px; z-index: 1; }
+  .para.speaking { background: #fef08a; }
+  .error { background: #fee2e2; color: #991b1b; }
+  button, input, textarea { font: inherit; padding: 7px 10px; border: 1px solid #bbb; border-radius: 8px; background: #fff; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  textarea { width: 100%; resize: vertical; }
+  .row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  #mic[aria-pressed="true"] { background: #dc2626; color: #fff; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 50vh 50vh; } }
+</style>
+</head>
+<body>
+<main id="board" aria-label="Lavagna. Doppio clic per aggiungere una nota">
+  <div id="canvas">
+    <svg id="arrows" width="100%" height="100%">
+      <defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+    </svg>
+  </div>
+</main>
+<aside>
+  <header>
+    <h1>StudyBoard</h1>
+    <label><input type="checkbox" id="voice" checked> Voce</label>
+  </header>
+  <details id="settings">
+    <summary>Impostazioni</summary>
+    <label for="key">API key Gemini (salvata solo in questo browser)</label>
+    <input id="key" type="password" autocomplete="off" style="width:100%">
+    <label class="row">Voce del tutor <select id="voicename" style="max-width:100%"></select></label>
+    <label class="row"><input type="checkbox" id="offline"> Modalità Offline / Copia Prompt</label>
+  </details>
+  <div id="chat" aria-live="polite"></div>
+  <form id="form">
+    <textarea id="input" rows="2" placeholder="Cosa vuoi studiare?" aria-label="Messaggio"></textarea>
+    <div id="preview" hidden>
+      <img id="thumb" alt="Immagine allegata">
+      <button type="button" id="remove">✕ Togli</button>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="row">
+      <button type="button" id="attach" title="Puoi anche incollarla con Ctrl+V">📷 Immagine</button>
+      <button type="button" id="mic" aria-pressed="false">🎤 Parla</button>
+      <button id="send">Invia</button>
+      <button type="button" id="pause">⏸ Pausa</button>
+      <button type="button" id="replay" disabled>🔁 Ultimo paragrafo</button>
+    </div>
+    <div id="offlinebox" hidden>
+      <textarea id="paste" rows="4" placeholder="Incolla qui la risposta JSON dell'AI" aria-label="Risposta JSON"></textarea>
+      <div class="row"><button type="button" id="apply">Applica risposta</button></div>
+    </div>
+  </form>
+</aside>
+<script type="module" src="app.js"></script>
+</body>
+</html>
