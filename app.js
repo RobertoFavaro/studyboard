@@ -1,4 +1,4 @@
-import { SYSTEM_PROMPT, parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs } from './logic.js';
+import { SYSTEM_PROMPT, parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs, speechEnd, SPEECH_TAIL } from './logic.js';
 
 const MODEL = 'gemini-3.5-flash-lite';
 const $ = (id) => document.getElementById(id);
@@ -332,10 +332,24 @@ async function voiceStudioSpeech(text, voice) {
   const res = await fetch('/vs/speech', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'omnivoice', input: text.slice(0, 4096), voice, language: 'it', response_format: 'wav', num_step: 12 }),
+    body: JSON.stringify({ model: 'omnivoice', input: text.slice(0, 4096 - SPEECH_TAIL.length) + SPEECH_TAIL, voice, language: 'it', response_format: 'wav', num_step: 12 }),
   });
   if (!res.ok) throw new Error(`VoiceStudio ${res.status}: è aperto?`);
-  return URL.createObjectURL(await res.blob());
+  return URL.createObjectURL(trimWav(await res.arrayBuffer()));
+}
+
+// Removes the extra word from a 16-bit mono WAV.
+function trimWav(buffer) {
+  const view = new DataView(buffer);
+  let at = 12; // first chunk after the RIFF header
+  while (at + 8 < buffer.byteLength && view.getUint32(at) !== 0x64617461) at += 8 + view.getUint32(at + 4, true); // 'data'
+  const start = at + 8;
+  if (start >= buffer.byteLength) return new Blob([buffer], { type: 'audio/wav' });
+  const samples = new Int16Array(buffer.slice(start, start + ((buffer.byteLength - start) & ~1)));
+  const bytes = speechEnd(samples, view.getUint32(24, true)) * 2;
+  view.setUint32(4, start + bytes - 8, true);
+  view.setUint32(at + 4, bytes, true);
+  return new Blob([buffer.slice(0, start + bytes)], { type: 'audio/wav' });
 }
 
 let studioVoices = []; // stays empty when VoiceStudio is not running

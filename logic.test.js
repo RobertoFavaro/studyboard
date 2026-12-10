@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs } from './logic.js';
+import { parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs, speechEnd } from './logic.js';
 
 test('parseReply accepts fenced JSON', () => {
   const r = parseReply('```json\n{"speech":"ciao","board_elements":[{"type":"node"},null]}\n```');
@@ -42,4 +42,11 @@ test('parseReply keeps drawings with their paragraph', () => {
   const r = parseReply('{"steps":[{"speech":"Uno"},{"speech":"Due","board_elements":[{"type":"quiz"}]}]}');
   assert.equal(r.speech, 'Uno\n\nDue');
   assert.equal(r.steps[1].board_elements[0].type, 'quiz');
+});
+
+test('speechEnd cuts at the pause before the extra word', () => {
+  const rate = 1000;
+  const audio = [...Array(2000).fill(5000), ...Array(400).fill(0), ...Array(300).fill(5000), ...Array(60).fill(0)];
+  assert.equal(speechEnd(audio, rate), 2250);
+  assert.equal(speechEnd(Array(2000).fill(5000), rate), 2000);
 });

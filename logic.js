@@ -66,6 +66,30 @@ export function splitParagraphs(text) {
   return splitSpeech(text);
 }
 
+// VoiceStudio clips the very end of every clip. So the app asks it to say an extra word after the
+// text, and this finds the pause before that word. Returns how many samples to keep.
+export const SPEECH_TAIL = ' ... Ok.';
+
+export function speechEnd(samples, rate) {
+  const size = Math.round(rate / 50); // 20 ms windows
+  const pauses = []; // [first sample, length in ms]
+  let from = -1;
+  for (let at = 0; at + size <= samples.length; at += size) {
+    let sum = 0;
+    for (let i = at; i < at + size; i++) sum += samples[i] ** 2;
+    const quiet = Math.sqrt(sum / size) < 150;
+    if (quiet && from < 0) from = at;
+    if (!quiet && from >= 0) {
+      pauses.push([from, ((at - from) / rate) * 1000]);
+      from = -1;
+    }
+  }
+  const near = (seconds, ms) => pauses.filter(([start, length]) => start > 0 && samples.length - start < seconds * rate && length >= ms);
+  const pause = near(1.6, 300)[0] ?? near(1.2, 120).at(-1);
+  // Keep a quarter second of the pause at most, so the last sound dies out naturally.
+  return pause ? pause[0] + Math.round((Math.min(pause[1], 250) / 1000) * rate) : samples.length;
+}
+
 // First free grid cell at or below the requested one.
 export function freeCell(taken, col, row) {
   const c = Number.isInteger(col) && col >= 0 && col <= 2 ? col : 0;
