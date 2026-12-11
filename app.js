@@ -1,4 +1,4 @@
-import { SYSTEM_PROMPT, parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs, speechEnd, SPEECH_TAIL } from './logic.js';
+import { SYSTEM_PROMPT, parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs, speechEnd, SPEECH_TAIL, withFiles } from './logic.js';
 
 const MODEL = 'gemini-3.5-flash-lite';
 const $ = (id) => document.getElementById(id);
@@ -191,6 +191,35 @@ document.addEventListener('paste', (e) => {
   e.preventDefault();
   attach(file);
 });
+
+// --- text files ---
+let docs = []; // {name, text} waiting to be sent
+// shortcut: fixed size limit, split the files into several requests if bigger notes are needed.
+const MAX_DOC_CHARS = 300000;
+
+function setDocs(list) {
+  docs = list;
+  $('docnames').textContent = list.map((d) => `📄 ${d.name}`).join('\n');
+  $('docs').hidden = !list.length;
+}
+
+$('attachdocs').onclick = () => $('docfile').click();
+$('docfile').onchange = async () => {
+  const files = [...$('docfile').files];
+  $('docfile').value = '';
+  try {
+    const added = await Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })));
+    const all = [...docs.filter((d) => !added.some((a) => a.name === d.name)), ...added];
+    if (all.reduce((n, d) => n + d.text.length, 0) > MAX_DOC_CHARS) {
+      show('error', 'Troppo testo tutto insieme: scegli meno file.');
+      return;
+    }
+    setDocs(all);
+  } catch {
+    show('error', 'Non riesco a leggere questi file.');
+  }
+};
+$('cleardocs').onclick = () => setDocs([]);
 
 function showQuestion(text, picture) {
   const el = show('user', text);
@@ -450,21 +479,25 @@ async function askGemini(question, picture) {
 $('form').onsubmit = async (e) => {
   e.preventDefault();
   const picture = image;
-  const question = $('input').value.trim() || (picture ? 'Spiegami questa immagine.' : '');
+  const files = docs;
+  const question = $('input').value.trim() || (files.length ? 'Spiegami tutto quello che c’è in questi file.' : picture ? 'Spiegami questa immagine.' : '');
   if (!question || $('send').disabled) return;
+  const message = withFiles(question, files); // what the AI reads
+  const shown = [question, ...files.map((f) => `📄 ${f.name}`)].join('\n'); // what the chat shows
 
   if ($('offline').checked) {
-    const prompt = buildOfflinePrompt(history, [...items.keys()], question);
+    const prompt = buildOfflinePrompt(history, [...items.keys()], message);
     try {
       await navigator.clipboard.writeText(prompt);
     } catch {
       show('error', 'Copia negli appunti non riuscita.');
       return;
     }
-    history.push({ role: 'user', text: question });
-    showQuestion(question, picture);
+    history.push({ role: 'user', text: message });
+    showQuestion(shown, picture);
     show('model', `Prompt copiato. Incollalo in una chat AI${picture ? ', allega lì anche l’immagine' : ''}, poi incolla qui sotto la risposta.`);
     setImage(null);
+    setDocs([]);
     $('input').value = '';
     return;
   }
@@ -475,18 +508,20 @@ $('form').onsubmit = async (e) => {
     return;
   }
 
-  showQuestion(question, picture);
+  showQuestion(shown, picture);
   $('input').value = '';
   setImage(null);
+  setDocs([]);
   $('send').disabled = true;
   try {
-    const raw = await askGemini(question, picture);
-    history.push({ role: 'user', text: question, image: picture });
+    const raw = await askGemini(message, picture);
+    history.push({ role: 'user', text: message, image: picture });
     handleReply(raw);
   } catch (err) {
     show('error', err.message);
     $('input').value = question;
     setImage(picture);
+    setDocs(files);
   } finally {
     $('send').disabled = false;
   }

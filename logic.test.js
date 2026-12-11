@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs, speechEnd } from './logic.js';
+import { parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs, speechEnd, withFiles } from './logic.js';
 
 test('parseReply accepts fenced JSON', () => {
   const r = parseReply('```json\n{"speech":"ciao","board_elements":[{"type":"node"},null]}\n```');
@@ -49,4 +49,10 @@ test('speechEnd cuts at the pause before the extra word', () => {
   const audio = [...Array(2000).fill(5000), ...Array(400).fill(0), ...Array(300).fill(5000), ...Array(60).fill(0)];
   assert.equal(speechEnd(audio, rate), 2250);
   assert.equal(speechEnd(Array(2000).fill(5000), rate), 2000);
+});
+
+test('withFiles includes every file after the question', () => {
+  assert.equal(withFiles('Ciao', []), 'Ciao');
+  const p = withFiles('Spiega', [{ name: 'a.md', text: 'alfa' }, { name: 'b.md', text: 'beta' }]);
+  assert.match(p, /^Spiega\n[\s\S]*a\.md ---\nalfa[\s\S]*b\.md ---\nbeta$/);
 });

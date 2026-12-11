@@ -99,6 +99,13 @@ export function freeCell(taken, col, row) {
   return [c, r];
 }
 
+// Puts the text of the attached files after the question.
+export function withFiles(question, files) {
+  if (!files.length) return question;
+  const docs = files.map((f) => `--- File: ${f.name} ---\n${f.text}`).join('\n\n');
+  return `${question}\nSpiega basandoti su questi file, senza saltare nessun argomento.\n\n${docs}`;
+}
+
 export function buildOfflinePrompt(history, boardIds, question) {
   const past = history.map((m) => `${m.role === 'user' ? 'Studente' : 'Tutor'}: ${m.text}`).join('\n');
   return `${SYSTEM_PROMPT}\n\nId già sulla lavagna: ${boardIds.join(', ') || 'nessuno'}\n\n${past}\nStudente: ${question}`;

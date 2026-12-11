@@ -42,6 +42,8 @@
   @keyframes appear { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .sketch * { animation: none !important; } }
   #preview:not([hidden]) { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  #docs:not([hidden]) { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  #docnames { flex: 1; min-width: 0; max-height: 70px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
   #thumb { max-height: 70px; max-width: 200px; border-radius: 6px; }
   .msg img { display: block; max-width: 100%; max-height: 220px; border-radius: 6px; margin-top: 6px; }
   .item.speaking { outline: 4px solid #f59e0b; outline-offset: 3px; z-index: 1; }
@@ -83,9 +85,15 @@
       <img id="thumb" alt="Immagine allegata">
       <button type="button" id="remove">✕ Togli</button>
     </div>
+    <div id="docs" hidden>
+      <span id="docnames"></span>
+      <button type="button" id="cleardocs">✕ Togli file</button>
+    </div>
     <input type="file" id="file" accept="image/*" hidden>
+    <input type="file" id="docfile" accept=".md,.markdown,.txt" multiple hidden>
     <div class="row">
       <button type="button" id="attach" title="Puoi anche incollarla con Ctrl+V">📷 Immagine</button>
+      <button type="button" id="attachdocs" title="Note di Obsidian o file di testo, anche più di uno">📄 File</button>
       <button type="button" id="mic" aria-pressed="false">🎤 Parla</button>
       <button id="send">Invia</button>
       <button type="button" id="pause">⏸ Pausa</button>
