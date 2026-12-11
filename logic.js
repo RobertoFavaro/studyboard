@@ -106,6 +106,14 @@ export function withFiles(question, files) {
   return `${question}\nSpiega basandoti su questi file, senza saltare nessun argomento.\n\n${docs}`;
 }
 
+// Milliseconds to wait before retrying a Gemini request, or 0 to give up.
+// 503 is a momentary overload. 429 is a used up quota: retry only if Google asks for a minute at most.
+export function retryDelay(status, message, fallback) {
+  if (status === 503) return fallback;
+  const seconds = status === 429 ? Number(/retry in ([\d.]+)s/i.exec(message)?.[1]) : 0;
+  return seconds > 0 && seconds <= 60 ? Math.ceil(seconds) * 1000 + 1000 : 0;
+}
+
 export function buildOfflinePrompt(history, boardIds, question) {
   const past = history.map((m) => `${m.role === 'user' ? 'Studente' : 'Tutor'}: ${m.text}`).join('\n');
   return `${SYSTEM_PROMPT}\n\nId già sulla lavagna: ${boardIds.join(', ') || 'nessuno'}\n\n${past}\nStudente: ${question}`;

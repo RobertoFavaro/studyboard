@@ -1,4 +1,4 @@
-import { SYSTEM_PROMPT, parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs, speechEnd, SPEECH_TAIL, withFiles } from './logic.js';
+import { SYSTEM_PROMPT, parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs, speechEnd, SPEECH_TAIL, withFiles, retryDelay } from './logic.js';
 
 const MODEL = 'gemini-3.5-flash-lite';
 const $ = (id) => document.getElementById(id);
@@ -465,13 +465,15 @@ async function askGemini(question, picture) {
     }),
   };
   let res;
-  // 503 means Google is overloaded for a moment: wait and try again.
+  let data;
   for (const wait of [2000, 5000, 10000, 0]) {
     res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, request);
-    if (res.status !== 503 || !wait) break;
-    await new Promise((resolve) => setTimeout(resolve, wait));
+    data = await res.json().catch(() => ({}));
+    const delay = retryDelay(res.status, data.error?.message, wait);
+    if (!wait || !delay) break;
+    if (res.status === 429) show('model', `Limite gratuito di Gemini raggiunto: riprovo da solo tra ${delay / 1000} secondi.`);
+    await new Promise((resolve) => setTimeout(resolve, delay));
   }
-  const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`Gemini ${res.status}: ${data.error?.message ?? res.statusText}`);
   return data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
 }

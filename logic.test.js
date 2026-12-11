@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs, speechEnd, withFiles } from './logic.js';
+import { parseReply, freeCell, buildOfflinePrompt, splitSpeech, splitParagraphs, speechEnd, withFiles, retryDelay } from './logic.js';
 
 test('parseReply accepts fenced JSON', () => {
   const r = parseReply('```json\n{"speech":"ciao","board_elements":[{"type":"node"},null]}\n```');
@@ -55,4 +55,12 @@ test('withFiles includes every file after the question', () => {
   assert.equal(withFiles('Ciao', []), 'Ciao');
   const p = withFiles('Spiega', [{ name: 'a.md', text: 'alfa' }, { name: 'b.md', text: 'beta' }]);
   assert.match(p, /^Spiega\n[\s\S]*a\.md ---\nalfa[\s\S]*b\.md ---\nbeta$/);
+});
+
+test('retryDelay waits as long as Gemini asks', () => {
+  assert.equal(retryDelay(429, 'Please retry in 33.498480869s.', 2000), 35000);
+  assert.equal(retryDelay(429, 'Please retry in 3600s.', 2000), 0);
+  assert.equal(retryDelay(429, undefined, 2000), 0);
+  assert.equal(retryDelay(503, '', 2000), 2000);
+  assert.equal(retryDelay(200, '', 2000), 0);
 });
