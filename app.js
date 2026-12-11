@@ -259,7 +259,6 @@ function showReply(paragraphs, onPart) {
 
 $('replay').onclick = () => replayLast();
 
-const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 const player = new Audio();
 let speechId = 0; // bumped on every stop, so a late TTS reply is dropped
 
@@ -304,12 +303,11 @@ async function speak(paragraphs, onPart = () => {}) {
   const all = () => onPart(Infinity);
   if (!$('voice').checked) return all();
   const [engine, name] = $('voicename').value.split(':');
-  if (engine === 'vs' || (engine === 'gemini' && $('key').value.trim())) {
+  if (engine === 'vs') {
     const id = speechId;
-    // VoiceStudio speaks sentence by sentence; Gemini gets a paragraph at a time to spare its request quota.
-    const chunks = paragraphs.flatMap((p, part) => (engine === 'vs' ? splitSpeech(p) : [p]).map((text) => ({ text, part })));
-    const synth = async ({ text: chunk }) =>
-      engine === 'vs' ? voiceStudioSpeech(chunk, name) : `data:audio/wav;base64,${await geminiSpeech(chunk, name)}`;
+    // VoiceStudio speaks sentence by sentence, so audio starts sooner.
+    const chunks = paragraphs.flatMap((p, part) => splitSpeech(p).map((text) => ({ text, part })));
+    const synth = ({ text }) => voiceStudioSpeech(text, name);
     let i = 0;
     try {
       let next = synth(chunks[0]);
@@ -337,24 +335,6 @@ async function speak(paragraphs, onPart = () => {}) {
     }
   }
   browserSpeak(paragraphs, onPart);
-}
-
-async function geminiSpeech(text, voice) {
-  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': $('key').value.trim() },
-    body: JSON.stringify({
-      model: TTS_MODEL,
-      input: [{ type: 'user_input', content: [{ type: 'text', text }] }],
-      response_format: { type: 'audio' },
-      generation_config: { speech_config: [{ voice }] },
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(`Gemini ${res.status}: ${data.error?.message ?? res.statusText}`);
-  const audio = data.steps?.flatMap((s) => s.content ?? []).find((c) => c.type === 'audio');
-  if (!audio) throw new Error('Nessun audio nella risposta.');
-  return audio.data;
 }
 
 async function voiceStudioSpeech(text, voice) {
@@ -408,11 +388,12 @@ function browserSpeak(paragraphs, onPart) {
 function loadVoices() {
   const rank = (v) => (/natural/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : 2);
   const voices = (window.speechSynthesis?.getVoices() ?? []).filter((v) => v.lang.startsWith('it')).sort((a, b) => rank(a) - rank(b));
-  const gemini = ['Kore', 'Puck', 'Aoede', 'Charon'].map((n) => new Option(`Gemini ${n} (naturale)`, `gemini:${n}`));
   const studio = studioVoices.map((v) => new Option(`VoiceStudio ${v.name}`, `vs:${v.id}`));
-  $('voicename').replaceChildren(...studio, ...gemini, ...voices.map((v) => new Option(v.name, v.name)));
-  const saved = localStorage.getItem('voiceName');
-  if ([...$('voicename').options].some((o) => o.value === saved)) $('voicename').value = saved;
+  $('voicename').replaceChildren(...studio, ...voices.map((v) => new Option(v.name, v.name)));
+  // Giuseppe is the default where the browser offers it (Edge). A voice chosen by the user wins.
+  const wanted = [localStorage.getItem('voiceName'), voices.find((v) => /Giuseppe.*Natural/i.test(v.name))?.name];
+  const pick = wanted.find((w) => [...$('voicename').options].some((o) => o.value === w));
+  if (pick) $('voicename').value = pick;
 }
 loadVoices();
 loadStudioVoices().catch((err) => show('error', `VoiceStudio: ${err.message}`));

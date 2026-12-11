@@ -28,7 +28,18 @@ Senza chiave puoi usare **Modalità Offline / Copia Prompt**: l'app copia il pro
 
 ## Voci
 
-Le voci si scelgono in **Impostazioni**. Su PC le voci "Natural" di Edge parlano bene in italiano. VoiceStudio funziona solo sul PC, quando è aperto.
+Le voci si scelgono in **Impostazioni**, alla voce **Voce del tutor**. Sono quelle del tuo dispositivo, quindi non consumano la quota di Gemini.
+
+Su PC le voci "Natural" di Edge parlano bene in italiano: se c'è, StudyBoard usa Giuseppe. VoiceStudio funziona solo sul PC, quando è aperto.
+
+### Scaricare una voce migliore su iPhone e iPad
+
+1. Apri **Impostazioni** > **Accessibilità** > **Contenuto letto ad alta voce** (su alcune versioni si chiama **Leggi e pronuncia**).
+2. Tocca **Voci** > **Italiano**.
+3. Scegli una voce e scarica la versione **Migliorata** o **Premium**.
+4. Chiudi del tutto Safari, riaprilo e scegli la voce in StudyBoard.
+
+Safari non sempre mostra ai siti le voci scaricate: se non compare nell'elenco, usa una di quelle disponibili.
 
 ## Test
 
