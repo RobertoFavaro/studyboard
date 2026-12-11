@@ -554,6 +554,15 @@ $('offline').onchange = () => {
   localStorage.setItem('offline', $('offline').checked ? '1' : '0');
   $('offlinebox').hidden = !$('offline').checked;
 };
+function setDark(on) {
+  $('dark').checked = on;
+  document.documentElement.classList.toggle('dark', on);
+}
+setDark(localStorage.getItem('dark') === '1');
+$('dark').onchange = () => {
+  localStorage.setItem('dark', $('dark').checked ? '1' : '0');
+  setDark($('dark').checked);
+};
 $('voice').onchange = () => {
   if ($('voice').checked) return;
   stopSpeaking();

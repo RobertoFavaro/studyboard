@@ -9,7 +9,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 1fr 380px; font: 15px/1.45 system-ui, sans-serif; color: #1d1d1f; }
+  body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template-columns: 1fr 380px; font: 15px/1.45 system-ui, sans-serif; color: #1d1d1f; }
   #board { position: relative; overflow: auto; background: #fff radial-gradient(#d5d8dd 1px, transparent 1px) 0 0 / 22px 22px; }
   #canvas { position: relative; min-width: 100%; min-height: 100%; }
   #arrows { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
@@ -55,7 +55,31 @@
   textarea { width: 100%; resize: vertical; }
   .row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
   #mic[aria-pressed="true"] { background: #dc2626; color: #fff; }
-  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 50vh 50vh; } }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 40% 60%; } }
+  .dark { color-scheme: dark; }
+  .dark body { background: #17181a; color: #e8e8ea; }
+  .dark #board { background-color: #17181a; background-image: radial-gradient(#3a3d42 1px, transparent 1px); }
+  .dark #arrows line { stroke: #c9ccd1; }
+  .dark #arrows text { fill: #c9ccd1; stroke: #17181a; }
+  .dark #head path { fill: #c9ccd1; }
+  .dark .item { background: #26282c; border-color: #c9ccd1; }
+  .dark .item.diamond { background: #3a2a14; border-color: #f59e0b; }
+  .dark .item.formula { background: #16253f; border-color: #60a5fa; }
+  .dark .item.text { border-color: #7b818a; }
+  .dark .item.quiz { background: #2a1f45; border-color: #a78bfa; }
+  .dark .item.answer.right { background: #12301d; border-color: #4ade80; }
+  .dark .item.answer.wrong { background: #3a1717; border-color: #f87171; }
+  .dark .sketch :not(text) { stroke: #e8e8ea; }
+  .dark .sketch text { fill: #e8e8ea; }
+  .dark aside { background: #202124; border-color: #3a3d42; }
+  .dark .user { background: #1e3a5f; }
+  .dark .model { background: #2b2d31; }
+  .dark .error { background: #4a1c1c; color: #fecaca; }
+  .dark button:not(.para), .dark input, .dark textarea, .dark select { background: #2b2d31; color: #e8e8ea; border-color: #55595f; }
+  .dark .para { color: inherit; }
+  .dark .para:hover, .dark .para:focus-visible { background: #343a55; }
+  .dark .para.speaking { background: #5c4d00; }
+  .dark #mic[aria-pressed="true"] { background: #dc2626; }
 </style>
 </head>
 <body>
@@ -69,6 +93,7 @@
 <aside>
   <header>
     <h1>StudyBoard</h1>
+    <label><input type="checkbox" id="dark"> Scura</label>
     <label><input type="checkbox" id="voice" checked> Voce</label>
   </header>
   <details id="settings">
@@ -90,7 +115,7 @@
       <button type="button" id="cleardocs">✕ Togli file</button>
     </div>
     <input type="file" id="file" accept="image/*" hidden>
-    <input type="file" id="docfile" accept=".md,.markdown,.txt" multiple hidden>
+    <input type="file" id="docfile" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden>
     <div class="row">
       <button type="button" id="attach" title="Puoi anche incollarla con Ctrl+V">📷 Immagine</button>
       <button type="button" id="attachdocs" title="Note di Obsidian o file di testo, anche più di uno">📄 File</button>
